@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Liquid Glass Cards &amp; Buttons — WebGL2 (1:1 UiUi + IPR)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #0c0f14;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+    #gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+    .hud {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 16px; background: rgba(18, 22, 30, 0.62);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14); color: #f4f6fa; font-size: 12px;
+      user-select: none; z-index: 10;
+    }
+    .hud button, .hud a {
+      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .hud button:hover, .hud a:hover { background: rgba(255, 255, 255, 0.24); }
+    .hud label { display: inline-flex; align-items: center; gap: 6px; opacity: 0.9; }
+    .hud input[type="range"] { width: 82px; accent-color: #0a84ff; }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <div class="hud">
+    <a href="../tabbar/index.html">TabBar</a>
+    <a href="../slider/index.html">Slider</a>
+    <a href="../switch/index.html">Switch</a>
+    <a href="../switch/index.html">Switch</a>
+    <a href="../btn/index.html">Btn</a>
+    <a href="../menu/index.html">Menu</a>
+    <a href="../segmented-control/index.html">Segmented</a>
+    <button id="btn-theme" type="button">Theme: Dark</button>
+    <label>Merge <input id="inp-smooth" type="range" min="0" max="40" value="12" /> <span id="lbl-smooth">12 pt</span></label>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

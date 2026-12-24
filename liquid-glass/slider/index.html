@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Liquid Glass Slider — WebGL2 (1:1 UiUi + IPR)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0e1116;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    #gl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(18, 22, 30, 0.58);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f6fa;
+      font-size: 12px;
+      user-select: none;
+      z-index: 10;
+    }
+
+    .hud button, .hud a {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .hud button:hover, .hud a:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .hud label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.9;
+    }
+
+    .hud input[type="range"] {
+      width: 78px;
+      accent-color: #0a84ff;
+    }
+
+    #slider-status {
+      font-weight: 600;
+      padding-right: 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 11px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <div class="hud">
+    <a href="../tabbar/index.html">← TabBar</a>
+    <a href="../switch/index.html">Switch</a>
+    <a href="../glasses/index.html">Glasses</a>
+    <a href="../btn/index.html">Btn</a>
+    <a href="../menu/index.html">Menu</a>
+    <a href="../segmented-control/index.html">Segmented</a>
+    <span id="slider-status">Value: 0.50</span>
+    <button id="btn-theme" type="button">Theme: Dark</button>
+    <button id="btn-style" type="button">Style: Default</button>
+    <button id="btn-lift" type="button">Lens: Rest</button>
+    <button id="btn-jump" type="button">Animate Value</button>
+    <label>Width <input id="inp-width" type="range" min="160" max="520" value="320" /></label>
+  </div>
+
+  <div class="hint">Drag past the edges for rubberband stretch • Edit <code>slider/config.js</code></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

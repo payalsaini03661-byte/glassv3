@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Liquid Glass — Component Showcase</title>
+  <link rel="stylesheet" href="./css/reset.css" />
+  <link rel="stylesheet" href="./css/site.css" />
+</head>
+<body>
+  <header class="topbar" aria-label="Component navigation">
+    <a class="brand-logo" href="#tabbar" aria-label="Atronix UI home">Atronix UI</a>
+    <canvas id="nav-segmented-canvas" class="nav-canvas" role="tablist" aria-label="Liquid Glass Components"></canvas>
+  </header>
+
+  <main id="preview-stage" class="stage"></main>
+
+  <aside id="component-hud" class="hud-corner" aria-label="Component controls">
+    <canvas id="component-hud-canvas" class="hud-glass-canvas"></canvas>
+    <div id="component-hud-card" class="hud-card"></div>
+  </aside>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

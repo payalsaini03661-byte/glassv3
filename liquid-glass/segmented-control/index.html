@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>SegmentedControl — WebGL2 (1:1 UiUi + IPR)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #0e1116;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+    #gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+    .hud {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 16px; background: rgba(18, 22, 30, 0.62);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14); color: #f4f6fa; font-size: 12px;
+      user-select: none; z-index: 10;
+    }
+    .hud button, .hud a {
+      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .hud button:hover, .hud a:hover { background: rgba(255, 255, 255, 0.24); }
+    .hud button.active { background: #0a84ff; border-color: rgba(255, 255, 255, 0.4); font-weight: 600; }
+    #seg-status { font-weight: 600; padding-right: 6px; border-right: 1px solid rgba(255, 255, 255, 0.2); }
+    .hint {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.78); font-size: 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      pointer-events: none; user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <div class="hint">Tap a segment or press &amp; drag the Liquid Glass pill • Edit <code>segmented-control/config.js</code></div>
+
+  <div class="hud">
+    <a href="../tabbar/index.html">TabBar</a>
+    <a href="../slider/index.html">Slider</a>
+    <a href="../switch/index.html">Switch</a>
+    <a href="../glasses/index.html">Glasses</a>
+    <a href="../btn/index.html">Btn</a>
+    <a href="../menu/index.html">Menu</a>
+    <span id="seg-status">Titles: First</span>
+    <button type="button" data-mode="titles" class="active">Titles</button>
+    <button type="button" data-mode="images">Images</button>
+    <button id="btn-content" type="button">Width: Equal</button>
+    <button id="btn-theme" type="button">Theme: Dark</button>
+    <button id="btn-bg" type="button">Backdrop: Image</button>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

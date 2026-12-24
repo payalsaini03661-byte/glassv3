@@ -1,0 +1,290 @@
+@font-face {
+  font-family: "Qurova";
+  src: url("../assets/qurova-demo/QurovaDEMO-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Qurova";
+  src: url("../assets/qurova-demo/QurovaDEMO-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Qurova";
+  src: url("../assets/qurova-demo/QurovaDEMO-SemiBold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Qurova";
+  src: url("../assets/qurova-demo/QurovaDEMO-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --topbar-height: 86px;
+  --stage-gap: 20px;
+  --stage-radius: 64px;
+  --bg-color: #e2e2e6;
+  --stage-bg: #0e1116;
+  --stage-border: rgba(0, 0, 0, 0.08);
+  --hud-text: rgba(255, 255, 255, 0.94);
+  --hud-muted: rgba(235, 235, 245, 0.68);
+  --hud-pill-bg: rgba(255, 255, 255, 0.14);
+  --hud-pill-active: rgba(255, 255, 255, 0.28);
+  --hud-pill-active-text: #ffffff;
+  --hud-divider: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="light"] {
+  --bg-color: #e2e2e6;
+  --stage-bg: #ecebe7;
+  --stage-border: rgba(0, 0, 0, 0.08);
+  --hud-text: rgba(0, 0, 0, 0.9);
+  --hud-muted: rgba(60, 60, 67, 0.72);
+  --hud-pill-bg: rgba(0, 0, 0, 0.06);
+  --hud-pill-active: rgba(0, 0, 0, 0.14);
+  --hud-pill-active-text: #000000;
+  --hud-divider: rgba(0, 0, 0, 0.1);
+}
+
+html[data-backdrop="dark"] {
+  --bg-color: #e2e2e6;
+  --stage-bg: #000000;
+}
+
+body {
+  background: var(--bg-color);
+  color: var(--hud-text);
+}
+
+/* Framed preview stage with top space for navbar and even gaps on left, right, bottom */
+.stage {
+  position: fixed;
+  top: var(--topbar-height);
+  left: var(--stage-gap);
+  right: var(--stage-gap);
+  bottom: var(--stage-gap);
+  border-radius: var(--stage-radius);
+  corner-shape: squircle;
+  overflow: hidden;
+  border: 1px solid var(--stage-border);
+  background: var(--stage-bg);
+  z-index: 1;
+}
+
+.preview-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: transparent;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.preview-frame.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* Seamless floating topbar: samples exact top slice of the 100vw × 100vh backdrop */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-height);
+  background: transparent;
+  overflow: hidden;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.brand-logo {
+  position: absolute;
+  left: 21px;
+  top: 19px;
+  font-family: "Qurova", sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  color: #111111;
+  text-decoration: none;
+  white-space: nowrap;
+  z-index: 2;
+  pointer-events: auto;
+  user-select: none;
+  transition: color 160ms ease, opacity 140ms ease;
+}
+
+html[data-theme="light"] .brand-logo {
+  color: #000000;
+}
+
+.brand-logo:hover {
+  opacity: 0.75;
+}
+
+.nav-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+
+/* Bottom-left WebGL2 Liquid Glass HUD card container inside the framed stage */
+.hud-corner {
+  position: fixed;
+  left: var(--stage-gap);
+  bottom: var(--stage-gap);
+  padding: 28px 28px 24px 24px;
+  /* Room for real WebGL2 drop shadow */
+  z-index: 30;
+  pointer-events: none;
+}
+
+.hud-corner[hidden] {
+  display: none;
+}
+
+.hud-glass-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Transparent interactive layer positioned directly over the WebGL2 glass surface */
+.hud-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 210px;
+  padding: 13px 15px;
+  border-radius: 22px;
+  background: transparent;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hud-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hud-muted);
+  min-width: 52px;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--hud-pill-bg);
+}
+
+.hud-option,
+.hud-btn {
+  border: 0;
+  background: transparent;
+  color: var(--hud-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease;
+}
+
+.hud-btn {
+  background: var(--hud-pill-bg);
+  flex: 1;
+  text-align: center;
+}
+
+.hud-option:hover,
+.hud-btn:hover {
+  background: var(--hud-divider);
+}
+
+.hud-option.is-selected {
+  background: var(--hud-pill-active);
+  color: var(--hud-pill-active-text);
+  font-weight: 600;
+}
+
+.hud-range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.hud-range {
+  width: 96px;
+  accent-color: #0a84ff;
+  cursor: pointer;
+}
+
+.hud-range-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hud-text);
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1080px) {
+  .brand-logo {
+    font-size: 16px;
+    left: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --topbar-height: 76px;
+    --stage-gap: 12px;
+    --stage-radius: 44px;
+  }
+
+  .brand-logo {
+    display: none;
+  }
+
+  .hud-corner {
+    padding: 20px 20px 16px 16px;
+  }
+}
