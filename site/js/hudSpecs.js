@@ -1,22 +1,10 @@
 /**
  * Declarative HUD specifications for every component in the showcase.
- * Every component uses the unified `Theme: Image | Dark | Light` segmented control
- * (matching TabBar), plus its own component-specific controls from index.html.
+ * Theme switching (Image | Dark | Light) now lives in the bottom-right vertical pill.
  */
-
-const THEME_CONTROL = {
-  type: 'theme',
-  label: 'Theme',
-  options: [
-    { value: 'image', label: 'Image' },
-    { value: 'dark',  label: 'Dark'  },
-    { value: 'light', label: 'Light' },
-  ],
-};
 
 export const HUD_SPECS = {
   tabbar: [
-    THEME_CONTROL,
     {
       type: 'segmented',
       key: 'glassVariant',
@@ -38,7 +26,6 @@ export const HUD_SPECS = {
   ],
 
   slider: [
-    THEME_CONTROL,
     { type: 'toggle', label: 'Style',  selector: '#btn-style',  fallback: 'Style: Default' },
     { type: 'toggle', label: 'Lens',   selector: '#btn-lift',   fallback: 'Lens: Rest' },
     { type: 'action', label: 'Action', selector: '#btn-jump',   text: 'Animate Value' },
@@ -46,19 +33,16 @@ export const HUD_SPECS = {
   ],
 
   switch: [
-    THEME_CONTROL,
     { type: 'action', label: 'State',  selector: '#btn-toggle', text: 'Toggle' },
     { type: 'range',  label: 'Zoom',   selector: '#inp-scale',  min: 1, max: 3.5, step: 0.25, value: 1, unit: '×' },
   ],
 
   btn: [
-    THEME_CONTROL,
     { type: 'toggle', label: 'Auto',   selector: '#btn-auto',        fallback: 'Auto-Finish: On' },
     { type: 'action', label: 'Action', selector: '#btn-trigger-all', text: 'Trigger All' },
   ],
 
   menu: [
-    THEME_CONTROL,
     {
       type: 'segmented',
       key: 'glass',
@@ -74,7 +58,6 @@ export const HUD_SPECS = {
   ],
 
   'segmented-control': [
-    THEME_CONTROL,
     {
       type: 'segmented',
       key: 'mode',
@@ -88,7 +71,6 @@ export const HUD_SPECS = {
   ],
 
   glasses: [
-    THEME_CONTROL,
     { type: 'range', label: 'Merge', selector: '#inp-smooth', min: 0, max: 40, step: 1, value: 12, unit: ' pt' },
   ],
 };

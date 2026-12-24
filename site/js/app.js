@@ -8,6 +8,7 @@ import { SITE_COMPONENTS, NAVBAR_CONFIG } from './config.js';
 import { createSegmentedNavbar } from './navbar.js';
 import { GlassHudCard } from './hudCard.js';
 import { HUD_SPECS } from './hudSpecs.js';
+import { ThemePill } from './themePill.js';
 
 const DEMO_GLOBAL_BY_ID = {
   tabbar: '__tabbarDemo',
@@ -24,6 +25,9 @@ const stage = document.getElementById('preview-stage');
 const hudEl = document.getElementById('component-hud');
 const hudCanvas = document.getElementById('component-hud-canvas');
 const hudCardEl = document.getElementById('component-hud-card');
+const themePillEl = document.getElementById('theme-pill');
+const themePillCanvas = document.getElementById('theme-pill-canvas');
+const themePillCardEl = document.getElementById('theme-pill-card');
 
 let currentIndex = resolveInitialIndex();
 
@@ -52,6 +56,17 @@ if (typeof sharedBackdropImage.decode === 'function') {
 const hudGlass = new GlassHudCard(hudCanvas, hudCardEl, {
   sharedImage: sharedBackdropImage,
   cornerRadius: 22,
+});
+
+// Mount the vertical icon-only Theme Pill in the bottom-right corner.
+const themePill = new ThemePill(themePillCanvas, themePillCardEl, {
+  sharedImage: sharedBackdropImage,
+  initialMode: activeBackdropMode,
+  onChange: (mode) => {
+    activeBackdropMode = mode;
+    applyThemeToAllLoadedComponents();
+    syncChromeForActiveComponent();
+  },
 });
 
 function resolveInitialIndex() {
@@ -160,6 +175,8 @@ function syncChromeForActiveComponent() {
   hudEl.hidden = false;
   hudGlass.setState({ theme, backdropMode: activeBackdropMode, variant: glassVariant });
   hudGlass.resize();
+  themePill.setState({ theme, backdropMode: activeBackdropMode, variant: glassVariant });
+  themePill.resize();
 }
 
 function renderHudForComponent(componentId) {
@@ -176,39 +193,7 @@ function renderHudForComponent(componentId) {
     label.textContent = spec.label;
     row.appendChild(label);
 
-    if (spec.type === 'theme') {
-      const group = document.createElement('div');
-      group.className = 'hud-group';
-      group.setAttribute('role', 'group');
-      group.setAttribute('aria-label', 'Theme');
-
-      const optionBtns = spec.options.map((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hud-option';
-        btn.textContent = opt.label;
-        group.appendChild(btn);
-        return { btn, opt };
-      });
-
-      const refreshSelected = () => {
-        for (const { btn, opt } of optionBtns) {
-          btn.classList.toggle('is-selected', opt.value === activeBackdropMode);
-        }
-      };
-
-      for (const { btn, opt } of optionBtns) {
-        btn.addEventListener('click', () => {
-          activeBackdropMode = opt.value;
-          applyThemeToAllLoadedComponents();
-          refreshSelected();
-          syncChromeForActiveComponent();
-        });
-      }
-
-      refreshSelected();
-      row.appendChild(group);
-    } else if (spec.type === 'segmented') {
+    if (spec.type === 'segmented') {
       const group = document.createElement('div');
       group.className = 'hud-group';
       group.setAttribute('role', 'group');
@@ -324,7 +309,10 @@ function renderHudForComponent(componentId) {
     hudCardEl.appendChild(row);
   }
 
-  requestAnimationFrame(() => syncChromeForActiveComponent());
+  requestAnimationFrame(() => {
+    hudGlass.animateToContentSize();
+    syncChromeForActiveComponent();
+  });
 }
 
 function injectEmbeddedStyles(iframe) {
@@ -376,6 +364,8 @@ function activateFrame(componentId) {
   }
 }
 
+const SPLIT_PILL_COMPONENTS = new Set(['btn', 'menu', 'glasses']);
+
 function showComponent(component, index) {
   currentIndex = index;
   if (window.location.hash !== `#${component.id}`) {
@@ -388,6 +378,7 @@ function showComponent(component, index) {
     activateFrame(component.id);
   }
   renderHudForComponent(component.id);
+  themePill.setSplit(SPLIT_PILL_COMPONENTS.has(component.id));
 }
 
 // Quietly pre-warm the remaining component iframes one at a time when idle.
@@ -414,6 +405,43 @@ function prewarmNext(idx = 0) {
   }
 }
 
+const brandLogo = document.querySelector('.brand-logo');
+
+function applyDragBlurState({ active, progress, speed }) {
+  if (!active || progress <= 0.002) {
+    document.documentElement.classList.remove('is-nav-dragging');
+    stage.style.filter = '';
+    stage.style.transform = '';
+    hudEl.style.filter = '';
+    hudEl.style.opacity = '';
+    themePillEl.style.filter = '';
+    themePillEl.style.opacity = '';
+    if (brandLogo) {
+      brandLogo.style.filter = '';
+      brandLogo.style.opacity = '';
+    }
+    return;
+  }
+
+  document.documentElement.classList.add('is-nav-dragging');
+  // Base smooth blur + reactive boost tied to live drag velocity
+  const stageBlur = progress * (14 + speed * 5);
+  const hudBlur = progress * (10 + speed * 4);
+  const logoBlur = progress * (7 + speed * 3);
+  const scale = 1 - progress * (0.012 + speed * 0.004);
+
+  stage.style.filter = `blur(${stageBlur.toFixed(2)}px)`;
+  stage.style.transform = `scale(${scale.toFixed(4)})`;
+  hudEl.style.filter = `blur(${hudBlur.toFixed(2)}px)`;
+  hudEl.style.opacity = `${(1 - progress * 0.25).toFixed(3)}`;
+  themePillEl.style.filter = `blur(${hudBlur.toFixed(2)}px)`;
+  themePillEl.style.opacity = `${(1 - progress * 0.25).toFixed(3)}`;
+  if (brandLogo) {
+    brandLogo.style.filter = `blur(${logoBlur.toFixed(2)}px)`;
+    brandLogo.style.opacity = `${(1 - progress * 0.45).toFixed(3)}`;
+  }
+}
+
 let navbar = null;
 navbar = createSegmentedNavbar(canvas, {
   initialIndex: currentIndex,
@@ -421,12 +449,14 @@ navbar = createSegmentedNavbar(canvas, {
   onSelect: (component, index) => {
     showComponent(component, index);
   },
+  onDragBlur: applyDragBlurState,
 });
 
 window.addEventListener('resize', () => {
   if (!hudEl.hidden) {
     hudGlass.resize();
   }
+  themePill.resize();
 });
 
 // Show initial component immediately, then pre-warm the rest after it loads.
@@ -455,4 +485,4 @@ window.addEventListener('hashchange', () => {
   }
 });
 
-window.__glassSite = { navbar, hudGlass, components: SITE_COMPONENTS, frameCache };
+window.__glassSite = { navbar, hudGlass, themePill, components: SITE_COMPONENTS, frameCache };

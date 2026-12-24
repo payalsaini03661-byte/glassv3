@@ -67,19 +67,30 @@ body {
   color: var(--hud-text);
 }
 
-/* Framed preview stage with top space for navbar and even gaps on left, right, bottom */
+/* Framed preview stage with top space for navbar, even side gaps, flush at bottom */
 .stage {
   position: fixed;
   top: var(--topbar-height);
   left: var(--stage-gap);
   right: var(--stage-gap);
-  bottom: var(--stage-gap);
-  border-radius: var(--stage-radius);
+  bottom: 0;
+  border-radius: var(--stage-radius) var(--stage-radius) 0 0;
   corner-shape: squircle;
   overflow: hidden;
   border: 1px solid var(--stage-border);
+  border-bottom: 0;
   background: var(--stage-bg);
+  transform-origin: center center;
   z-index: 1;
+}
+
+/* Promote blurred UI layers to the GPU only while actively dragging the navbar */
+html.is-nav-dragging .stage,
+html.is-nav-dragging .hud-corner,
+html.is-nav-dragging .theme-pill-corner,
+html.is-nav-dragging .brand-logo {
+  will-change: filter, transform, opacity;
+  transition: none;
 }
 
 .preview-frame {
@@ -155,9 +166,9 @@ html[data-theme="light"] .brand-logo {
 .hud-corner {
   position: fixed;
   left: var(--stage-gap);
-  bottom: var(--stage-gap);
-  padding: 28px 28px 24px 24px;
-  /* Room for real WebGL2 drop shadow */
+  bottom: 0;
+  padding: 44px 44px 24px 24px;
+  /* Generous room for real WebGL2 whiteGlass drop shadow on top & right */
   z-index: 30;
   pointer-events: none;
 }
@@ -266,6 +277,78 @@ html[data-theme="light"] .brand-logo {
   font-variant-numeric: tabular-nums;
 }
 
+/* Bottom-right vertical icon-only WebGL2 Liquid Glass Theme Pill */
+.theme-pill-corner {
+  position: fixed;
+  right: var(--stage-gap);
+  bottom: 0;
+  padding: 58px 28px 28px 34px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.theme-pill-glass-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.theme-pill-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: transparent;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+}
+
+.theme-pill-indicator {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--hud-pill-active);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform;
+  z-index: 0;
+}
+
+.theme-pill-btn {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hud-muted);
+  cursor: pointer;
+  transition: color 160ms ease, background 140ms ease;
+}
+
+.theme-pill-btn:hover {
+  color: var(--hud-text);
+}
+
+.theme-pill-btn.is-selected {
+  color: var(--hud-pill-active-text);
+}
+
 @media (max-width: 1080px) {
   .brand-logo {
     font-size: 16px;
@@ -286,5 +369,9 @@ html[data-theme="light"] .brand-logo {
 
   .hud-corner {
     padding: 20px 20px 16px 16px;
+  }
+
+  .theme-pill-corner {
+    padding: 52px 20px 20px 24px;
   }
 }

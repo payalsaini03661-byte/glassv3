@@ -13,7 +13,7 @@ import { SegmentedControlController } from '../../liquid-glass/segmented-control
 import { buildBinomialMipmap } from '../../liquid-glass/core/gl/glUtils.js';
 import { NAVBAR_CONFIG, SITE_COMPONENTS } from './config.js';
 
-export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = null, onSelect } = {}) {
+export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = null, onSelect, onDragBlur } = {}) {
   const config = structuredClone(SEGMENTED_CONFIG);
   config.theme = NAVBAR_CONFIG.theme;
   config.mode = 'titles';
@@ -95,13 +95,60 @@ export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = 
   }
 
   let rafId = 0;
+  let dragStartX = 0;
+  let dragMoved = false;
+  let blurProgress = 0;
+  let blurSpeed = 0;
+  let lastBlurTime = 0;
+  let lastEmitKey = '';
+
+  function emitDragBlur(dragging) {
+    if (typeof onDragBlur !== 'function') return;
+    const active = blurProgress > 0.002;
+    const p = active ? blurProgress : 0;
+    const s = active ? blurSpeed : 0;
+    const key = active ? `${p.toFixed(3)}|${s.toFixed(3)}|${dragging ? 1 : 0}` : '0';
+    if (key === lastEmitKey) return;
+    lastEmitKey = key;
+    onDragBlur({ active, progress: p, speed: s, dragging });
+  }
+
+  function stepDragBlur(nowMs) {
+    if (!lastBlurTime) lastBlurTime = nowMs;
+    const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastBlurTime) * 0.001));
+    lastBlurTime = nowMs;
+
+    const dragging = Boolean(controller.draggingLens || (controller.tracking && dragMoved));
+    const target = dragging ? 1 : 0;
+
+    // Fast, reactive attack while lifting/dragging; smooth, silky release when stopping
+    const tau = dragging ? 0.065 : 0.11;
+    const alpha = 1 - Math.exp(-dt / tau);
+    blurProgress += (target - blurProgress) * alpha;
+    if (!dragging && blurProgress < 0.002) {
+      blurProgress = 0;
+    }
+
+    // Subtle velocity reactivity tied to the live glass lens spring speed
+    const rawSpeed = dragging ? Math.min(1, Math.abs(controller.centerX.velocity) / 1400) : 0;
+    const speedAlpha = 1 - Math.exp(-dt / (rawSpeed > blurSpeed ? 0.05 : 0.14));
+    blurSpeed += (rawSpeed - blurSpeed) * speedAlpha;
+    if (blurSpeed < 0.002) blurSpeed = 0;
+
+    emitDragBlur(dragging);
+    return dragging || blurProgress > 0.002;
+  }
 
   function renderFrame() {
     rafId = 0;
-    const keepGoing = controller.step(performance.now() * 0.001);
+    const nowMs = performance.now();
+    const keepGoing = controller.step(nowMs * 0.001);
+    const blurGoing = stepDragBlur(nowMs);
     pipeline.render(controller.getRenderState(), config);
-    if (keepGoing) {
+    if (keepGoing || blurGoing) {
       rafId = requestAnimationFrame(renderFrame);
+    } else {
+      lastBlurTime = 0;
     }
   }
 
@@ -139,6 +186,9 @@ export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = 
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     if (controller.handlePointerDown(x, y, e.pointerId, performance.now() * 0.001)) {
+      dragStartX = x;
+      dragMoved = false;
+      lastBlurTime = performance.now();
       canvas.setPointerCapture(e.pointerId);
       flushFrame();
     }
@@ -150,6 +200,9 @@ export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = 
     const y = e.clientY - rect.top;
     controller.handlePointerMove(x, y, e.pointerId);
     if (controller.tracking) {
+      if (!dragMoved && Math.abs(x - dragStartX) > 6) {
+        dragMoved = true;
+      }
       requestFrame();
     }
     canvas.style.cursor = controller.pointInControl(x, y, 4) ? 'pointer' : 'default';
@@ -157,6 +210,7 @@ export function createSegmentedNavbar(canvas, { initialIndex = 0, sharedImage = 
 
   const finishPointer = (e, cancelled) => {
     const rect = canvas.getBoundingClientRect();
+    dragMoved = false;
     controller.handlePointerUp(e.clientX - rect.left, e.clientY - rect.top, e.pointerId, cancelled);
     flushFrame();
   };

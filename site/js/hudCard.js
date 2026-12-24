@@ -28,6 +28,10 @@ import {
   createWhiteGlassProgram,
   drawWhiteGlass,
 } from '../../liquid-glass/core/gl/whiteGlass.js';
+import { Spring } from '../../liquid-glass/core/math/spring.js';
+import { ScalePulse } from '../../liquid-glass/btn/btn.js';
+
+const HUD_GEOM_SPRING = Spring.fromDurationBounce(0.416, 0.25);
 
 export class GlassHudCard {
   constructor(canvas, cardEl, { sharedImage = null, cornerRadius = 22 } = {}) {
@@ -70,6 +74,17 @@ export class GlassHudCard {
     this.originY = 0;
     this.lastBackdropKey = '';
 
+    // Spring-animated glass card size (bottom-left anchored)
+    this.wState = { position: 0, velocity: 0 };
+    this.hState = { position: 0, velocity: 0 };
+    this.wTarget = 0;
+    this.hTarget = 0;
+    this.sizeRafId = 0;
+    this.sizeAnimating = false;
+    this.sizeLastTime = 0;
+    // Exact UiUi ScalePulse bounce from liquid-glass/btn/btn.js
+    this.pulse = new ScalePulse();
+
     if (this.sharedImage && !this.sharedImage.complete) {
       this.sharedImage.addEventListener('load', () => {
         this.lastBackdropKey = '';
@@ -86,7 +101,129 @@ export class GlassHudCard {
     this.render();
   }
 
+  animateToContentSize() {
+    // Use untransformed layout dimensions so rapid switches mid-ScalePulse stay exact
+    const nextW = Math.max(40, this.cardEl.offsetWidth);
+    const nextH = Math.max(40, this.cardEl.offsetHeight);
+
+    // First measurement: snap immediately with no animation
+    if (this.wState.position <= 0 || this.hState.position <= 0) {
+      this.wState.position = this.wTarget = nextW;
+      this.hState.position = this.hTarget = nextH;
+      this.resize();
+      return;
+    }
+
+    const dw = Math.abs(nextW - this.wState.position);
+    const dh = Math.abs(nextH - this.hState.position);
+    this.wTarget = nextW;
+    this.hTarget = nextH;
+
+    if (dw < 0.5 && dh < 0.5 && !this.sizeAnimating) {
+      this.resize();
+      return;
+    }
+
+    // Trigger exact ScalePulse bounce from liquid-glass/btn/btn.js
+    this.pulse.start(true);
+
+    // Grow the canvas bounding box upfront so neither growing nor shrinking clips
+    // (including ScalePulse outward overshoot) and never reallocate FBOs mid-animation.
+    const padTop = 44;
+    const padRight = 44;
+    const padBottom = 24;
+    const padLeft = 24;
+    const maxCardW = Math.max(this.wState.position, nextW) + 40;
+    const maxCardH = Math.max(this.hState.position, nextH) + 40;
+    const canvasW = Math.max(2, Math.round(maxCardW + padLeft + padRight));
+    const canvasH = Math.max(2, Math.round(maxCardH + padTop + padBottom));
+    this.sizeAnimating = true;
+    this.ensureCanvasSize(canvasW, canvasH);
+
+    // Immediately draw the starting (old) size so there is zero 1-frame snap!
+    this.render();
+
+    if (!this.sizeRafId) {
+      this.sizeLastTime = performance.now();
+      this.sizeRafId = requestAnimationFrame((t) => this.tickSize(t));
+    }
+  }
+
+  ensureCanvasSize(w, h) {
+    const container = this.canvas.parentElement;
+    const cRect = container ? container.getBoundingClientRect() : this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const pw = Math.max(2, Math.round(w * dpr));
+    const ph = Math.max(2, Math.round(h * dpr));
+
+    this.canvas.style.top = 'auto';
+    this.canvas.style.right = 'auto';
+    this.canvas.style.left = '0px';
+    this.canvas.style.bottom = '0px';
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+
+    this.originX = cRect.left;
+    this.originY = cRect.bottom - h;
+
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
+    if (this.width !== w || this.height !== h || this.dpr !== dpr) {
+      this.width = w;
+      this.height = h;
+      this.dpr = dpr;
+      resizeRenderTarget(this.gl, this.rtBackdrop, pw, ph);
+      this.lastBackdropKey = '';
+    }
+  }
+
+  tickSize(now) {
+    this.sizeRafId = 0;
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.sizeLastTime) * 0.001));
+    this.sizeLastTime = now;
+
+    HUD_GEOM_SPRING.update(this.wState, this.wTarget, dt);
+    HUD_GEOM_SPRING.update(this.hState, this.hTarget, dt);
+    const pulseActive = this.pulse.advance(dt);
+
+    const wDone = Math.abs(this.wState.position - this.wTarget) < 0.25 &&
+      Math.abs(this.wState.velocity) < 1.0;
+    const hDone = Math.abs(this.hState.position - this.hTarget) < 0.25 &&
+      Math.abs(this.hState.velocity) < 1.0;
+
+    if (wDone && hDone && !pulseActive) {
+      this.wState.position = this.wTarget;
+      this.wState.velocity = 0;
+      this.hState.position = this.hTarget;
+      this.hState.velocity = 0;
+      this.cardEl.style.transform = '';
+      this.cardEl.style.filter = '';
+      this.sizeAnimating = false;
+      this.resetCanvasAutoSize();
+      return;
+    }
+
+    this.render();
+    this.sizeRafId = requestAnimationFrame((t) => this.tickSize(t));
+  }
+
+  resetCanvasAutoSize() {
+    this.canvas.style.top = '';
+    this.canvas.style.right = '';
+    this.canvas.style.left = '';
+    this.canvas.style.bottom = '';
+    this.canvas.style.width = '';
+    this.canvas.style.height = '';
+    this.resize();
+  }
+
   resize() {
+    if (this.sizeAnimating) {
+      this.render();
+      return;
+    }
     const rect = this.canvas.getBoundingClientRect();
     const w = Math.max(2, Math.round(rect.width));
     const h = Math.max(2, Math.round(rect.height));
@@ -107,14 +244,25 @@ export class GlassHudCard {
       this.dpr = dpr;
       resizeRenderTarget(this.gl, this.rtBackdrop, pw, ph);
     }
+    if (this.cardEl.offsetWidth > 0 && this.cardEl.offsetHeight > 0) {
+      this.wState.position = this.wTarget = this.cardEl.offsetWidth;
+      this.hState.position = this.hTarget = this.cardEl.offsetHeight;
+    }
     this.lastBackdropKey = '';
     this.render();
   }
 
   updateBackdrop() {
     const stageEl = document.getElementById('preview-stage');
+    // Use untransformed layout coordinates (position: fixed) so CSS transform: scale()
+    // during navbar drag blur never shifts stageRect and exposes a dark bar on the left.
     const stageRect = stageEl
-      ? stageEl.getBoundingClientRect()
+      ? {
+          left: stageEl.offsetLeft,
+          top: stageEl.offsetTop,
+          width: stageEl.offsetWidth,
+          height: stageEl.offsetHeight,
+        }
       : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
     const fullW = stageRect.width;
     const fullH = stageRect.height;
@@ -214,17 +362,37 @@ export class GlassHudCard {
 
     const gl = this.gl;
     const cardRect = this.cardEl.getBoundingClientRect();
-    const cx = cardRect.left - this.originX + cardRect.width * 0.5;
-    const cy = cardRect.top - this.originY + cardRect.height * 0.5;
-    const halfW = cardRect.width * 0.5;
-    const halfH = cardRect.height * 0.5;
+    const baseW = this.sizeAnimating ? Math.max(40, this.wState.position) : cardRect.width;
+    const baseH = this.sizeAnimating ? Math.max(40, this.hState.position) : cardRect.height;
+    const sx = this.sizeAnimating ? this.pulse.scale(0, baseW) : 1;
+    const sy = this.sizeAnimating ? this.pulse.scale(1, baseH) : 1;
+    const drawW = baseW * sx;
+    const drawH = baseH * sy;
+    const halfW = drawW * 0.5;
+    const halfH = drawH * 0.5;
+    // Anchor bottom-left edge solidly so height/width + ScalePulse spring upward & rightward
+    const left = cardRect.left - this.originX;
+    const bottom = cardRect.bottom - this.originY;
+    const cx = left + baseW * 0.5;
+    const cy = bottom - baseH * 0.5;
     const radius = Math.min(this.cornerRadius, Math.min(halfW, halfH));
+
+    // Sync HUD controls subtly with the live ScalePulse bounce + Gaussian pulse blur
+    if (this.sizeAnimating) {
+      const pBlur = Math.min(3.5, this.pulse.blurRadius() * 0.35);
+      this.cardEl.style.transformOrigin = 'left bottom';
+      this.cardEl.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      this.cardEl.style.filter = pBlur > 0.08 ? `blur(${pBlur.toFixed(2)}px)` : '';
+    } else if (this.cardEl.style.transform || this.cardEl.style.filter) {
+      this.cardEl.style.transform = '';
+      this.cardEl.style.filter = '';
+    }
 
     const pw = this.rtBackdrop.width;
     const ph = this.rtBackdrop.height;
     const glass = resolveGlass(
       this.variant,
-      { width: cardRect.width, height: cardRect.height },
+      { width: drawW, height: drawH },
       this.theme,
       this.dpr
     );
@@ -253,9 +421,9 @@ export class GlassHudCard {
         items: [{ cx, cy, halfW, halfH, radius }],
         dark: this.theme === 'dark',
         clear: this.variant === 'clear',
-        shadowY: 8.0,
-        shadowSigma: 24.0,
-        shadowAlpha: this.theme === 'dark' ? 0.18 : 0.12,
+        shadowY: 6.0,
+        shadowSigma: 11.0,
+        shadowAlpha: this.theme === 'dark' ? 0.18 : 0.10,
         sourceTex: this.rtBackdrop.texture,
         backdropTex: this.rtBackdrop.texture,
         vao: this.vao,
