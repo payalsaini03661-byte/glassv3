@@ -7,6 +7,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+:root {
+  --cursor-default: url("../../site/assets/default.svg") 11 7, auto;
+  --cursor-pointer: url("../../site/assets/handpointing.svg") 15 9, pointer;
+  --cursor-grab: url("../../site/assets/handopen.svg") 17 16, grab;
+  --cursor-grabbing: url("../../site/assets/handgrabbing.svg") 17 17, grabbing;
+  --cursor-not-allowed: url("../../site/assets/notallowed.svg") 17 17, not-allowed;
+}
+
 html,
 body {
   width: 100%;
@@ -16,6 +24,21 @@ body {
   color: #f4f6fa;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  cursor: var(--cursor-default);
+}
+
+button,
+a,
+[role="menuitem"],
+[role="menuitemcheckbox"],
+[role="menuitemradio"],
+input[type="range"] {
+  cursor: var(--cursor-pointer);
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: var(--cursor-not-allowed) !important;
 }
 
 html[data-appearance="light"] body {

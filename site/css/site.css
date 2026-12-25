@@ -62,9 +62,52 @@ html[data-backdrop="dark"] {
   --stage-bg: #000000;
 }
 
+:root {
+  --cursor-default: url("../assets/default.svg") 11 7, auto;
+  --cursor-pointer: url("../assets/handpointing.svg") 15 9, pointer;
+  --cursor-grab: url("../assets/handopen.svg") 17 16, grab;
+  --cursor-grabbing: url("../assets/handgrabbing.svg") 17 17, grabbing;
+  --cursor-not-allowed: url("../assets/notallowed.svg") 17 17, not-allowed;
+}
+
 body {
   background: var(--bg-color);
   color: var(--hud-text);
+  cursor: var(--cursor-default);
+}
+
+button,
+a,
+[role="button"],
+input[type="range"] {
+  cursor: var(--cursor-pointer);
+}
+
+button:disabled,
+[aria-disabled="true"],
+.hud-btn:disabled,
+.hud-option:disabled {
+  cursor: var(--cursor-not-allowed);
+}
+
+html.is-nav-dragging,
+html.is-nav-dragging *,
+.theme-pill-card:active,
+.theme-pill-btn:active,
+input[type="range"]:active {
+  cursor: var(--cursor-grabbing) !important;
+}
+
+[style*="cursor: pointer"] {
+  cursor: var(--cursor-pointer) !important;
+}
+
+[style*="cursor: grab"] {
+  cursor: var(--cursor-grab) !important;
+}
+
+[style*="cursor: grabbing"] {
+  cursor: var(--cursor-grabbing) !important;
 }
 
 /* Framed preview stage with top space for navbar, even side gaps, flush at bottom */

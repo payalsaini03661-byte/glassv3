@@ -324,8 +324,37 @@ function injectEmbeddedStyles(iframe) {
     style.id = 'site-embed-style';
     // Hide the individual page's HUD and hint ONLY when embedded inside site/.
     // Opening liquid-glass/<component>/index.html directly keeps its own HUD untouched.
+    // Also apply the shared macOS SVG cursor set across every embedded component iframe.
     style.textContent = `
       .hud, .hint { display: none !important; }
+      :root {
+        --cursor-default: url("../../site/assets/default.svg") 11 7, auto;
+        --cursor-pointer: url("../../site/assets/handpointing.svg") 15 9, pointer;
+        --cursor-grab: url("../../site/assets/handopen.svg") 17 16, grab;
+        --cursor-grabbing: url("../../site/assets/handgrabbing.svg") 17 17, grabbing;
+        --cursor-not-allowed: url("../../site/assets/notallowed.svg") 17 17, not-allowed;
+      }
+      html, body, canvas {
+        cursor: var(--cursor-default) !important;
+      }
+      button, a, input, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"] {
+        cursor: var(--cursor-pointer) !important;
+      }
+      button:disabled, [aria-disabled="true"] {
+        cursor: var(--cursor-not-allowed) !important;
+      }
+      [style*="cursor: pointer"] {
+        cursor: var(--cursor-pointer) !important;
+      }
+      [style*="cursor: grab"] {
+        cursor: var(--cursor-grab) !important;
+      }
+      [style*="cursor: grabbing"] {
+        cursor: var(--cursor-grabbing) !important;
+      }
+      input[type="range"]:active {
+        cursor: var(--cursor-grabbing) !important;
+      }
     `;
     doc.head.appendChild(style);
   } catch {
