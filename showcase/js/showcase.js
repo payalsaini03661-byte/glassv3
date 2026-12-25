@@ -626,14 +626,24 @@ function resetTimeline() {
 }
 
 // ── Current-Tab 60fps Video + Synced SFX Recorder ────────
-function pickSupportedMimeType() {
-  const candidates = [
-    'video/mp4;codecs=avc1.42E01E',
-    'video/mp4',
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm',
-  ];
+function pickSupportedMimeType(hasAudio = false) {
+  // Prefer VP8 first for silky real-time 60fps capture without starving the CPU alongside WebGL2,
+  // and avoid Chrome Windows H.264 (avc1) non-16px height green-bar padding bug.
+  const candidates = hasAudio
+    ? [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8',
+        'video/webm;codecs=vp9',
+        'video/webm',
+        'video/mp4',
+      ]
+    : [
+        'video/webm;codecs=vp8',
+        'video/webm;codecs=vp9',
+        'video/webm',
+        'video/mp4',
+      ];
   for (const mime of candidates) {
     if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(mime)) return mime;
   }
@@ -653,7 +663,12 @@ async function startShowcaseRecording() {
   let stream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 60, max: 60 }, displaySurface: 'browser' },
+      video: {
+        width: { ideal: 1920, max: 1920 },
+        height: { ideal: 1080, max: 1080 },
+        frameRate: { ideal: 60, max: 60 },
+        displaySurface: 'browser',
+      },
       audio: false,
       preferCurrentTab: true,
       selfBrowserSurface: 'include',
@@ -668,15 +683,31 @@ async function startShowcaseRecording() {
   captureStream = stream;
   recordedChunks = [];
 
+  const videoTrack = stream.getVideoTracks()[0];
+  if (videoTrack) {
+    if ('contentHint' in videoTrack) videoTrack.contentHint = 'motion';
+    videoTrack.addEventListener('ended', () => { if (isRecording) finishRecording(); });
+  }
+
+  // Enter clean full-bleed layout FIRST so capture dimensions settle before frame 1
+  isRecording = true;
+  studioToast.hidden = true;
+  document.body.classList.add('is-recording');
+  recordLabel.textContent = 'Recording…';
+
+  resetTimeline();
+  await new Promise((r) => setTimeout(r, 260));
+
   const tracks = [...stream.getVideoTracks()];
   const sfxTrack = audio.getRecordAudioTrack();
-  if (sfxTrack && !audio.muted) tracks.push(sfxTrack);
+  const hasAudio = Boolean(sfxTrack && !audio.muted);
+  if (hasAudio) tracks.push(sfxTrack);
   const combinedStream = new MediaStream(tracks);
 
-  const mimeType = pickSupportedMimeType();
+  const mimeType = pickSupportedMimeType(hasAudio);
   const options = mimeType
-    ? { mimeType, videoBitsPerSecond: 14_000_000 }
-    : { videoBitsPerSecond: 14_000_000 };
+    ? { mimeType, videoBitsPerSecond: 10_000_000 }
+    : { videoBitsPerSecond: 10_000_000 };
 
   try {
     mediaRecorder = new MediaRecorder(combinedStream, options);
@@ -688,19 +719,8 @@ async function startShowcaseRecording() {
     if (e.data && e.data.size > 0) recordedChunks.push(e.data);
   };
 
-  const track = stream.getVideoTracks()[0];
-  if (track) {
-    track.addEventListener('ended', () => { if (isRecording) finishRecording(); });
-  }
-
-  isRecording = true;
-  studioToast.hidden = true;
-  document.body.classList.add('is-recording');
-  recordLabel.textContent = 'Recording…';
-
-  resetTimeline();
-  await new Promise((r) => setTimeout(r, 240));
-  mediaRecorder.start(200);
+  // Larger 1000ms timeslice reduces main-thread chunk/GC hiccups during 60fps capture
+  mediaRecorder.start(1000);
   startPlayback();
 }
 

@@ -287,12 +287,16 @@ html, body {
   border: 0;
   background: transparent;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   will-change: opacity;
   transition: opacity 0.16s ease;
 }
 
-.showcase-iframe.is-active { opacity: 1; }
+.showcase-iframe.is-active {
+  opacity: 1;
+  visibility: visible;
+}
 
 /* Directional specular light sweep (physically tracks camera rotation) */
 .camera-sheen {
@@ -768,6 +772,10 @@ body.is-recording .studio-toast {
 body.is-recording .viewport-wrap {
   padding: 0;
   background: #000;
+}
+
+body.is-recording .cinema-grain {
+  display: none !important;
 }
 
 body.is-recording .cinema-frame {
