@@ -45,16 +45,52 @@ export const HUD_SPECS = {
   menu: [
     {
       type: 'segmented',
-      key: 'glass',
-      label: 'Glass',
+      key: 'opens',
+      label: 'Opens',
       options: [
-        { value: 'regular', label: 'Regular', selector: '[data-glass="regular"]' },
-        { value: 'light',   label: 'Light',   selector: '[data-glass="light"]'   },
-        { value: 'dark',    label: 'Dark',    selector: '[data-glass="dark"]'    },
+        { value: 'click',   label: 'Click',       selector: '[data-opens="click"]'   },
+        { value: 'context', label: 'Right-click', selector: '[data-opens="context"]' },
       ],
     },
-    { type: 'action', label: 'Menu',  selector: '#btn-toggle', text: 'Toggle Morph' },
-    { type: 'range',  label: 'Speed', selector: '#inp-speed',  min: 0.4, max: 2.5, step: 0.1, value: 0.7, unit: '×', decimals: 2 },
+    {
+      type: 'segmented',
+      key: 'align',
+      label: 'Align',
+      options: [
+        { value: 'end',    label: 'End',    selector: '[data-align="end"]'    },
+        { value: 'center', label: 'Center', selector: '[data-align="center"]' },
+        { value: 'start',  label: 'Start',  selector: '[data-align="start"]'  },
+      ],
+    },
+    {
+      type: 'segmented',
+      key: 'submenu',
+      label: 'Submenu',
+      options: [
+        { value: 'stack', label: 'Stack', selector: '[data-submenu="stack"]' },
+        { value: 'side',  label: 'Side',  selector: '[data-submenu="side"]'  },
+      ],
+    },
+    {
+      type: 'segmented',
+      key: 'icons',
+      label: 'Icons',
+      options: [
+        { value: 'on',  label: 'On',  selector: '[data-icons="on"]'  },
+        { value: 'off', label: 'Off', selector: '[data-icons="off"]' },
+      ],
+    },
+    {
+      type: 'segmented',
+      key: 'material',
+      label: 'Material',
+      options: [
+        { value: 'regular', label: 'Regular', selector: '[data-material="regular"]' },
+        { value: 'clear',   label: 'Clear',   selector: '[data-material="clear"]'   },
+      ],
+    },
+    { type: 'action', label: 'Menu',  selector: '#btn-toggle', text: 'Toggle Menu' },
+    { type: 'range',  label: 'Speed', selector: '#inp-speed',  min: 0.4, max: 2.5, step: 0.1, value: 1.0, unit: '×', decimals: 2 },
   ],
 
   'segmented-control': [

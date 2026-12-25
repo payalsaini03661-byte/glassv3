@@ -1,105 +1,58 @@
 /**
- * Liquid Glass Morphing Menu Configuration
- * Every default matches UiUi-main:
- *  - Source/AnimationKit/MorphAnimationSettings/MorphAnimationSettings.h
- *  - Source/AnimationKit/LiquidMorphAnimation/LiquidMorphAnimation.cpp
- *  - Source/Menus/ContextMenu/Internal/ListView.h
- *  - KitGallery/Darwin/KitGallery/Components/Navigation/NavigationDemo.cpp
+ * MenuDemo configuration matching liquid-glass-main/apps/site/src/demos/MenuDemo.tsx
+ * and apps/site/src/demos/registry.ts.
  */
 
 export const MENU_CONFIG = {
   // Appearance: 'dark' | 'light'
   theme: 'dark',
 
-  // Display scale ('auto' uses devicePixelRatio)
-  displayScale: 'auto',
-
-  // Backdrop mode: 'image' (../image.png) | 'cards' (pastel cards)
+  // Backdrop mode: 'image' (../image.png) | 'dark' | 'light' | 'cards'
   backdrop: {
     mode: 'image',
     image: '../image.png',
     fit: 'cover',
   },
 
-  // Glass mode: 'regular' (follows theme) | 'light' | 'dark' | 'clear'
+  // Demo controls matching liquid-glass-main MenuDemo
+  opens: 'click',       // 'click' | 'context'
+  align: 'end',         // 'end' | 'center' | 'start'
+  submenu: 'stack',     // 'stack' | 'side'
+  icons: 'on',          // 'on' | 'off'
+  material: 'regular',  // 'regular' | 'clear'
   glassVariant: 'regular',
 
-  // Trigger ••• circular glass button (logical pt)
-  trigger: {
-    size: 44,
-    centerOffsetX: 0,          // 0 = centered horizontally (near centre)
-    topMargin: 120,            // Comfortable room above and below for morph animation
-  },
-
-  // Exact liquid-glass-main menu metrics (logical pt)
-  menu: {
-    width: 256,                // --lg-menu-width: 256px
-    cornerRadius: 32,          // --lg-menu-radius: 32px
-    rowHeight: 44,             // --lg-menu-row: 44px
-    subtitleRowHeight: 54,
-    inlineRowHeight: 58,
-    separatorHeight: 1,
-    separatorInset: 20,
-    topPadding: 6,             // --lg-menu-padding: 6px
-    bottomPadding: 6,          // --lg-menu-padding: 6px
-    gapFromButton: 8,
-    highlightRadius: 13,       // --lg-menu-row-radius: 13px
-    highlightInset: 6,
-  },
-
-  // Exact MorphAnimationSettings.h tuning parameters
+  // Playback speed multiplier applied to spring dt (1.0 = exact native iOS/UiUi speed)
   morph: {
-    speed: 0.7,
-    mainEjectSpring:      { dampingRatio: 0.75, response: 0.5 },
-    mainAbsorbSpring:     { dampingRatio: 0.8,  response: 0.7 },
-    collapsedSourceSpring:{ dampingRatio: 1.0,  response: 0.3 },
-    unionGaussianRadius: 20,   // Smooth-min SDF liquid bridge peak!
-    unionGrowDuration: 0.3 * 0.7,
-    unionShrinkDuration: 0.1 * 0.7,
-    unionRiseSpring:      { dampingRatio: 1.0,  response: 0.1 },
-    unionReturnSpring:    { dampingRatio: 1.0,  response: 0.6 },
-    collapsedSourceRatio: 0.25,
-    fullyExpandedDelay: 0.1,   // × speed = 0.07 s (overrounded -> cornerRadius)
-    crossfadeBlur: 4,          // pt
-    kickRiseSpring:       { dampingRatio: 1.0,  response: 0.2 },
-    menuKickBase: -80,
-    groupKickBase: 40,
-    kickMinimumHeight: 60,
-    kickHeightRange: 140,
-    kickMinimumFraction: 0.5,
-    menuKickReturnDelay: 0.1,  // × speed
-    groupKickReturnDelay: 0.15,// × speed
-    // Lensing portal pulse (LiquidMorphAnimation.cpp:365-391)
-    blurInSpring:         { dampingRatio: 1.0,  response: 0.3 },
-    blurOutSpring:        { dampingRatio: 0.8,  response: 0.45 },
-    lensingGrowDelay: 0.12,    // × speed
-    lensingShrinkDelay: 0.1,   // × speed
-    blurOutMinScale: 1.2,
-    blurOutMaxScale: 1.65,
-    lensingBlurRadius: 4,
+    speed: 1.0,
   },
 
-  flex: {
-    enabled: true,
-    variant: 'menu',           // Exact FlexInteraction.cpp FlexVariant::Menu!
-    glowEnabled: true,
+  // Redesigned menu metrics (still powered by exact liquid-glass-main WebGL2 shader & morph)
+  menu: {
+    width: 268,
+    cornerRadius: 32,
+    padding: 8,
+    rowRadius: 14,
+    offset: 0,
+    alignOffset: 0,
+    viewportMargin: 8,
+    maxHeight: 540,
+    submenuOffset: -8,
+    submenuAlignOffset: -8,
+    triggerSize: 44,
+    stagePadding: 22,
   },
+};
 
-  typography: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif',
-    itemSize: 17,              // liquid-glass-main: 400 17px/22px
-    subtitleSize: 12,
-    headerSize: 12,
-  },
-
-  // Compact 3-line menu
-  sections: [
-    {
-      items: [
-        { id: 'copy', label: 'Copy', icon: 'copy' },
-        { id: 'share', label: 'Share', icon: 'share' },
-        { id: 'delete', label: 'Delete', icon: 'trash', destructive: true },
-      ],
-    },
-  ],
+export const MENU_SYMBOLS = {
+  Link: '<path d="M9.5 14.5 14.5 9.5"/><path d="M12.2 6.8 14.4 4.6a3.5 3.5 0 0 1 5 5l-2.2 2.2"/><path d="M11.8 17.2 9.6 19.4a3.5 3.5 0 0 1-5-5l2.2-2.2"/>',
+  Share: '<path d="M7 17 17 7M9.5 7H17v7.5"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  Code: '<path d="m8 8-4.5 4L8 16M16 8l4.5 4L16 16M13.5 5.5l-3 13"/>',
+  Pin: '<path d="M12 17v4.5M8 4h8l-1 5.2 2.8 3.3H6.2L9 9.2 8 4Z"/>',
+  Density: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  Sync: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9"/><path d="M20 4v5h-5"/>',
+  Duplicate: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  Export: '<path d="M12 15.5V4m0 0L8 8m4-4 4 4"/><rect x="4" y="15.5" width="16" height="4.5" rx="2"/>',
+  History: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/>',
+  Delete: '<path d="M4.5 7h15M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"/><path d="M7.5 7l.8 11.2A2 2 0 0 0 10.3 20h3.4a2 2 0 0 0 2-1.8L16.5 7"/>',
 };

@@ -1,44 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-appearance="dark" data-backdrop="image">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Liquid Glass Morphing Menu — WebGL2 (1:1 UiUi + IPR)</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden; background: #0e1116;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    }
-    #gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
-    .hud {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
-      padding: 8px 12px; border-radius: 16px; background: rgba(18, 22, 30, 0.62);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.14); color: #f4f6fa; font-size: 12px;
-      user-select: none; z-index: 10;
-    }
-    .hud button, .hud a {
-      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 10px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
-    }
-    .hud button:hover, .hud a:hover { background: rgba(255, 255, 255, 0.24); }
-    .hud button.active { background: #0a84ff; border-color: rgba(255, 255, 255, 0.4); font-weight: 600; }
-    .hud label { display: inline-flex; align-items: center; gap: 6px; opacity: 0.9; }
-    .hud input[type="range"] { width: 78px; accent-color: #0a84ff; }
-    #menu-status { font-weight: 600; padding-right: 6px; border-right: 1px solid rgba(255, 255, 255, 0.2); }
-    .hint {
-      position: fixed; top: 20px; left: 24px;
-      color: rgba(255, 255, 255, 0.78); font-size: 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-      pointer-events: none; user-select: none;
-    }
-  </style>
+  <title>Liquid Glass Menu</title>
+  <link rel="stylesheet" href="./menu.css" />
 </head>
 <body>
   <canvas id="gl-canvas"></canvas>
-  <div class="hint">Click <strong>•••</strong> for real SDF liquid morph • Edit <code>menu/config.js</code></div>
 
+  <div class="hint">Click <strong>•••</strong> or switch to Right-click • Exact <code>liquid-glass-main</code> WebGL2 glass &amp; morph</div>
+
+  <!-- Demo stage matching liquid-glass-main/apps/site/src/demos/MenuDemo.tsx -->
+  <div id="menu-stage" class="demo-menu-stage" data-align="end">
+    <output id="menu-result" class="menu-result" aria-live="polite"></output>
+    <span id="context-hint" hidden>Right-click or hold for actions</span>
+    <button id="menu-trigger" class="menu-more" type="button" aria-label="Workspace actions" aria-haspopup="menu" aria-expanded="false">
+      <span class="menu-more-face">
+        <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <circle cx="6.2" cy="6.2" r="1.85" />
+          <circle cx="13.8" cy="6.2" r="1.85" />
+          <circle cx="6.2" cy="13.8" r="1.85" />
+          <circle cx="13.8" cy="13.8" r="1.85" />
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <!-- Morphing trigger face proxy -->
+  <div id="menu-face-proxy" class="menu-face-proxy" hidden>
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+      <circle cx="6.2" cy="6.2" r="1.85" />
+      <circle cx="13.8" cy="6.2" r="1.85" />
+      <circle cx="6.2" cy="13.8" r="1.85" />
+      <circle cx="13.8" cy="13.8" r="1.85" />
+    </svg>
+  </div>
+
+  <!-- Main menu popup -->
+  <div id="menu-popup" class="lg-menu-popup" role="menu" aria-label="Glass Canvas Actions" hidden>
+    <div id="menu-clip" class="lg-menu-clip">
+      <div id="menu-content" class="lg-menu-content"></div>
+    </div>
+  </div>
+
+  <!-- Submenu popup (Stack or Side) -->
+  <div id="submenu-popup" class="lg-menu-popup lg-menu-submenu-popup" role="menu" aria-label="Display Density" hidden>
+    <div id="submenu-clip" class="lg-menu-clip">
+      <div id="submenu-content" class="lg-menu-content"></div>
+    </div>
+  </div>
+
+  <!-- Standalone HUD (hidden automatically when embedded in site/) -->
   <div class="hud">
     <a href="../tabbar/index.html">TabBar</a>
     <a href="../slider/index.html">Slider</a>
@@ -46,14 +59,22 @@
     <a href="../glasses/index.html">Glasses</a>
     <a href="../btn/index.html">Btn</a>
     <a href="../segmented-control/index.html">Segmented</a>
-    <span id="menu-status">Menu: Closed</span>
-    <button id="btn-toggle" type="button">Toggle Morph</button>
-    <button type="button" data-glass="regular">Regular</button>
-    <button type="button" data-glass="light">Light</button>
-    <button type="button" data-glass="dark">Dark</button>
+
+    <button id="btn-toggle" type="button">Toggle Menu</button>
+    <button type="button" data-opens="click">Click</button>
+    <button type="button" data-opens="context">Right-click</button>
+    <button type="button" data-align="end">End</button>
+    <button type="button" data-align="center">Center</button>
+    <button type="button" data-align="start">Start</button>
+    <button type="button" data-submenu="stack">Stack</button>
+    <button type="button" data-submenu="side">Side</button>
+    <button type="button" data-icons="on">Icons On</button>
+    <button type="button" data-icons="off">Icons Off</button>
+    <button type="button" data-material="regular">Regular</button>
+    <button type="button" data-material="clear">Clear</button>
     <button id="btn-theme" type="button">Theme: Dark</button>
     <button id="btn-bg" type="button">Backdrop: Image</button>
-    <label>Speed <input id="inp-speed" type="range" min="0.4" max="2.5" step="0.1" value="0.7" /> <span id="lbl-speed">0.70×</span></label>
+    <label>Speed <input id="inp-speed" type="range" min="0.4" max="2.5" step="0.1" value="1.0" /> <span id="lbl-speed">1.00×</span></label>
   </div>
 
   <script type="module" src="./main.js"></script>
