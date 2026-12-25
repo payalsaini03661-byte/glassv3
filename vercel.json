@@ -5,12 +5,7 @@
   "redirects": [
     {
       "source": "/site",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/site/index.html",
-      "destination": "/",
+      "destination": "/site/index.html",
       "permanent": false
     }
   ],
@@ -18,6 +13,10 @@
     {
       "source": "/",
       "destination": "/site/index.html"
+    },
+    {
+      "source": "/showcase",
+      "destination": "/showcase/index.html"
     },
     {
       "source": "/(tabbar|slider|switch|btn|menu|segmented-control|glasses|siri)",

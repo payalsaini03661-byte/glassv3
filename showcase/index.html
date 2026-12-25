@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-aspect="16:9">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Glassiphy — Showcase Studio</title>
+  <link rel="icon" type="image/png" href="/site/assets/logo-rounded.png" />
+  <link rel="apple-touch-icon" href="/site/assets/logo-rounded.png" />
+  <link rel="stylesheet" href="/site/css/reset.css" />
+  <link rel="stylesheet" href="/showcase/css/showcase.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top bar (hidden automatically while recording) -->
+    <header class="studio-topbar" aria-label="Showcase header">
+      <div class="studio-brand">
+        <a href="/tabbar" class="back-link" title="Back to Glassiphy">← Back</a>
+        <span class="divider"></span>
+        <span class="studio-title">Showcase Studio</span>
+        <span class="studio-badge" id="load-status">Loading…</span>
+      </div>
+      <div class="studio-topbar-right">
+        <button type="button" id="btn-sfx" class="sfx-btn is-on" title="Toggle synthesized SFX">
+          <span id="sfx-label">SFX On</span>
+        </button>
+        <div class="aspect-group" role="group" aria-label="Aspect ratio">
+          <button type="button" class="aspect-btn is-active" data-aspect="16:9">16:9</button>
+          <button type="button" class="aspect-btn" data-aspect="9:16">9:16</button>
+          <button type="button" class="aspect-btn" data-aspect="1:1">1:1</button>
+        </div>
+        <button type="button" id="btn-record" class="record-btn" disabled>
+          <span class="rec-dot"></span>
+          <span id="record-label">Record 20s</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main cinema viewport (full-bleed during recording) -->
+    <main class="viewport-wrap">
+      <div id="cinema-frame" class="cinema-frame" data-backdrop="image">
+        <!-- Dynamic backdrop layer -->
+        <div id="backdrop-image" class="backdrop-layer backdrop-image"></div>
+        <div id="backdrop-solid" class="backdrop-layer backdrop-solid"></div>
+
+        <!-- True 3D Camera Rig -->
+        <div class="camera-perspective">
+          <div id="camera-rig" class="camera-rig">
+            <div id="component-stage" class="component-stage"></div>
+          </div>
+        </div>
+
+        <!-- Subtle directional specular light sweep tied to camera rotation -->
+        <div id="camera-sheen" class="camera-sheen"></div>
+
+        <!-- Ambient edge aura (adds life to obsidian hero shots) -->
+        <div id="ambient-aura" class="ambient-aura"></div>
+
+        <!-- Cinematic vignette & subtle film grain -->
+        <div class="cinema-vignette"></div>
+        <div class="cinema-grain" aria-hidden="true"></div>
+
+        <!-- Motion-graphics editorial typography (masked reveals + hairline rule + spec chip) -->
+        <div id="editorial-layer" class="editorial-layer" data-layout="bottom-left" aria-hidden="true">
+          <div class="editorial-mask">
+            <div id="editorial-kicker" class="editorial-kicker">01 — LIQUID LENS</div>
+          </div>
+          <div class="editorial-mask">
+            <div id="editorial-word" class="editorial-word">TabBar</div>
+          </div>
+          <div id="editorial-rule" class="editorial-rule"></div>
+          <div class="editorial-mask">
+            <div id="editorial-sub" class="editorial-sub">Continuous Refraction · Spring 0.40s</div>
+          </div>
+        </div>
+
+        <!-- Persistent minimal top-left Glassiphy wordmark -->
+        <div id="frame-brand" class="frame-brand" aria-hidden="true">
+          <span class="frame-brand-name">Glassiphy</span>
+          <span class="frame-brand-tag">Liquid Glass</span>
+        </div>
+
+        <!-- Minimal top-right shot counter -->
+        <div id="frame-counter" class="frame-counter" aria-hidden="true">
+          <span id="frame-counter-cur">01</span>
+          <span class="frame-counter-sep">/</span>
+          <span>07</span>
+        </div>
+
+        <!-- Standalone clean Outro End Card -->
+        <div id="title-overlay" class="title-overlay" aria-hidden="true">
+          <div class="title-glow"></div>
+          <div class="title-stack">
+            <h1 id="title-main" class="title-main">Glassiphy</h1>
+            <div id="title-rule" class="title-rule"></div>
+            <p id="title-sub" class="title-sub">Liquid Glass · WebGL2</p>
+          </div>
+        </div>
+
+        <!-- Precision transition veil (dip / flash / whip) -->
+        <div id="transition-veil" class="transition-veil"></div>
+      </div>
+    </main>
+
+    <!-- Bottom timeline & transport bar (hidden automatically while recording) -->
+    <footer class="studio-controls" aria-label="Timeline controls">
+      <div class="transport-group">
+        <button type="button" id="btn-restart" class="icon-btn" title="Restart (R)" aria-label="Restart">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+        <button type="button" id="btn-play" class="play-btn" title="Play / Pause (Space)" aria-label="Play or pause">
+          <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
+          </svg>
+          <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" hidden>
+            <rect x="6" y="5" width="4.5" height="14" rx="1.2" />
+            <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="timeline-track-wrap">
+        <div id="timeline-segments" class="timeline-segments"></div>
+        <input id="timeline-scrubber" class="timeline-scrubber" type="range" min="0" max="20" step="0.01" value="0" aria-label="Timeline scrubber" />
+        <div id="timeline-playhead" class="timeline-playhead"></div>
+      </div>
+
+      <div class="time-readout">
+        <span id="time-current">0.00s</span>
+        <span class="time-sep">/</span>
+        <span id="time-total">20.00s</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="studio-toast" class="studio-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/showcase/js/showcase.js"></script>
+</body>
+</html>
