@@ -18,6 +18,7 @@ const DEMO_GLOBAL_BY_ID = {
   menu: '__menuDemo',
   'segmented-control': '__segmentedDemo',
   glasses: '__glassesDemo',
+  siri: '__siriDemo',
 };
 
 const canvas = document.getElementById('nav-segmented-canvas');

@@ -19,6 +19,7 @@ Each component keeps its own `index.html` inside its folder and shares `../core/
 | **Menu (Liquid Morph `•••`)** | `menu/index.html` | `menu/config.js` | **22 / 22 (100.0%)** (`MorphAnimationSettings` + `20 pt` `sdfUnion` bridge) |
 | **SegmentedControl** | `segmented-control/index.html` | `segmented-control/config.js` | **1:1 UiUi port** (`Titles` / `Images` switch + `LiquidLens Large`) |
 | **Glasses (Cards & Buttons)** | `glasses/index.html` | `glasses/config.js` | **9 / 9 (100.0%)** (Regular, Clear, Interactive, Merge) |
+| **Siri (iOS 27 Dynamic Island Orb)** | `siri/index.html` | `siri/config.js` | **Clear Glass + 21-knot fitted aurora** (`Island ↔ Orb → Thinking → Response`) |
 
 ---
 

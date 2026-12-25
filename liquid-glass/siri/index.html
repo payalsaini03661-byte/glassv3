@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>iOS 27 Siri Orb — Clear Liquid Glass (WebGL2)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: #0c0f14;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+    #gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+    .hint {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(18, 22, 30, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.88);
+      font-size: 12px; pointer-events: none; user-select: none; z-index: 10;
+    }
+    .hud {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 16px; background: rgba(18, 22, 30, 0.62);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14); color: #f4f6fa; font-size: 12px;
+      user-select: none; z-index: 10;
+    }
+    .hud button, .hud a {
+      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .hud button.active {
+      background: #0a84ff; border-color: #0a84ff; color: #fff;
+    }
+    .hud button:hover, .hud a:hover { background: rgba(255, 255, 255, 0.24); }
+    .hud label { display: inline-flex; align-items: center; gap: 6px; opacity: 0.9; }
+    .hud input[type="range"] { width: 76px; accent-color: #0a84ff; }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <div class="hint">Click the orb: Orb → Thinking → Response Pill • Drag for Flex wobble</div>
+
+  <div class="hud">
+    <a href="../tabbar/index.html">TabBar</a>
+    <a href="../slider/index.html">Slider</a>
+    <a href="../switch/index.html">Switch</a>
+    <a href="../btn/index.html">Btn</a>
+    <a href="../menu/index.html">Menu</a>
+    <a href="../segmented-control/index.html">Segmented</a>
+    <a href="../glasses/index.html">Glasses</a>
+    <button type="button" data-siri-mode="island">Island</button>
+    <button type="button" data-siri-mode="orb" class="active">Orb</button>
+    <button type="button" data-siri-mode="thinking">Think</button>
+    <button type="button" data-siri-mode="response">Reply</button>
+    <button id="btn-flow" type="button">Play Flow</button>
+    <button id="btn-theme" type="button">Theme: Dark</button>
+    <label>Aurora <input id="inp-aurora" type="range" min="0" max="1.6" step="0.05" value="1" /> <span id="lbl-aurora">1.00</span></label>
+    <label>Black <input id="inp-black" type="range" min="0.2" max="0.75" step="0.01" value="0.50" /> <span id="lbl-black">50%</span></label>
+    <label>Speed <input id="inp-speed" type="range" min="0.5" max="3.5" step="0.1" value="2.2" /> <span id="lbl-speed">2.20×</span></label>
+    <label>Delay <input id="inp-delay" type="range" min="0.4" max="2.5" step="0.05" value="1.20" /> <span id="lbl-delay">1.20 s</span></label>
+    <label>Zoom <input id="inp-scale" type="range" min="1" max="3" step="0.25" value="2" /> <span id="lbl-scale">2.00×</span></label>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

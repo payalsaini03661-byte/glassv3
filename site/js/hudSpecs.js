@@ -73,4 +73,24 @@ export const HUD_SPECS = {
   glasses: [
     { type: 'range', label: 'Merge', selector: '#inp-smooth', min: 0, max: 40, step: 1, value: 12, unit: ' pt' },
   ],
+
+  siri: [
+    {
+      type: 'segmented',
+      key: 'mode',
+      label: 'Mode',
+      options: [
+        { value: 'island',   label: 'Island', selector: '[data-siri-mode="island"]'   },
+        { value: 'orb',      label: 'Orb',    selector: '[data-siri-mode="orb"]'      },
+        { value: 'thinking', label: 'Think',  selector: '[data-siri-mode="thinking"]' },
+        { value: 'response', label: 'Reply',  selector: '[data-siri-mode="response"]' },
+      ],
+    },
+    { type: 'action', label: 'Flow',   selector: '#btn-flow',   text: 'Play Flow' },
+    { type: 'range',  label: 'Aurora', selector: '#inp-aurora', min: 0, max: 1.6, step: 0.05, value: 1.0, decimals: 2 },
+    { type: 'range',  label: 'Black',  selector: '#inp-black',  min: 0.2, max: 0.75, step: 0.01, value: 0.50, decimals: 2 },
+    { type: 'range',  label: 'Speed',  selector: '#inp-speed',  min: 0.5, max: 3.5, step: 0.1, value: 2.2, unit: '×', decimals: 2 },
+    { type: 'range',  label: 'Delay',  selector: '#inp-delay',  min: 0.4, max: 2.5, step: 0.05, value: 1.20, unit: ' s', decimals: 2 },
+    { type: 'range',  label: 'Zoom',   selector: '#inp-scale',  min: 1, max: 3, step: 0.25, value: 2.0, unit: '×', decimals: 2 },
+  ],
 };
