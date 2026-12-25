@@ -18,20 +18,16 @@ import {
   SUBMENU_RECEDE,
   contentBlur,
   createHighlightMachine,
-  createMorph,
   createPressMachine,
   createSpring,
   cubicBezier,
   highlightPillShape,
-  morphFrame,
-  morphGone,
-  retargetMorph,
   springSet,
   springTo,
-  stepMorph,
   stepSpring,
   submenuFrame,
 } from './physics.js';
+import { UiUiLiquidMorph } from './uiuiMorph.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const clamp01 = (v) => clamp(v, 0, 1);
@@ -132,12 +128,15 @@ export function mountMenu(canvas) {
   let submenuDismissFrom = null;
   let submenuRowEl = null;
 
-  const morph = createMorph();
+  const uiuiMorph = new UiUiLiquidMorph();
   const press = createPressMachine();
   press.size(config.menu.triggerSize, config.menu.triggerSize);
   const mainHighlight = createHighlightMachine();
   const subHighlight = createHighlightMachine();
   const submenuSpring = createSpring(0);
+
+  let contentSnapCanvas = null;
+  let contentSnapKey = '';
 
   let geometry = null;        // { panel, button, side }
   let subGeometry = null;     // { panel, side, stacked }
@@ -439,6 +438,176 @@ export function mountMenu(canvas) {
     }
   }
 
+  function snapshotMenuContent() {
+    if (!geometry) return;
+    const w = geometry.panel.width;
+    const h = geometry.panel.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dark = document.documentElement.getAttribute('data-appearance') !== 'light';
+    const key = `${w}|${h}|${dpr}|${dark}|${config.icons}|${density}|${autoSync}`;
+    if (contentSnapKey === key && contentSnapCanvas) return;
+    contentSnapKey = key;
+
+    if (!contentSnapCanvas) contentSnapCanvas = document.createElement('canvas');
+    contentSnapCanvas.width = Math.max(2, Math.round(w * dpr));
+    contentSnapCanvas.height = Math.max(2, Math.round(h * dpr));
+    const ctx = contentSnapCanvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, contentSnapCanvas.width, contentSnapCanvas.height);
+    ctx.scale(dpr, dpr);
+
+    const origin = contentEl.getBoundingClientRect();
+    const fg = dark ? '#ffffff' : '#000000';
+    const danger = dark ? '#ff7b74' : '#c91d2d';
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", system-ui, sans-serif';
+    const drawIconPath = (name, x, y, size, color, alpha = 0.92) => {
+      const sym = MENU_SYMBOLS[name];
+      if (!sym) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 24, size / 24);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1.75;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const m of sym.matchAll(/<path d="([^"]+)"\/>/g)) ctx.stroke(new Path2D(m[1]));
+      for (const m of sym.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"\/>/g)) {
+        ctx.beginPath();
+        ctx.arc(Number(m[1]), Number(m[2]), Number(m[3]), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const m of sym.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="([^"]+)"\/>/g)) {
+        ctx.beginPath();
+        ctx.roundRect(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const drawTextEl = (el, font, color, alpha = 1, align = 'left') => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = align;
+      const tx = align === 'center' ? r.left - origin.left + r.width / 2 : r.left - origin.left;
+      ctx.fillText(el.textContent.trim(), tx, r.top - origin.top + r.height / 2);
+      ctx.restore();
+    };
+
+    // 1. Separators
+    for (const sep of contentEl.querySelectorAll('.lg-menu-separator')) {
+      const r = sep.getBoundingClientRect();
+      ctx.save();
+      ctx.fillStyle = fg;
+      ctx.globalAlpha = 0.11;
+      ctx.fillRect(r.left - origin.left, r.top - origin.top, r.width, Math.max(0.75, r.height * 0.75));
+      ctx.restore();
+    }
+
+    // 2. Top tiles
+    const tileMap = { 'copy-link': 'Link', share: 'Share', code: 'Code', 'stay-pinned': 'Pin' };
+    for (const tile of contentEl.querySelectorAll('.lg-menu-tile')) {
+      const svg = tile.querySelector('svg');
+      if (svg) {
+        const sr = svg.getBoundingClientRect();
+        drawIconPath(tileMap[tile.dataset.action], sr.left - origin.left, sr.top - origin.top, sr.width, fg, 0.94);
+      }
+      drawTextEl(tile.querySelector('span:last-child'), `500 11.5px ${fontFamily}`, fg, 0.96, 'center');
+    }
+
+    // 3. Middle rows
+    const rowMap = { 'density-submenu': 'Density', 'auto-sync': 'Sync', duplicate: 'Duplicate', export: 'Export' };
+    for (const row of contentEl.querySelectorAll('.lg-menu-item')) {
+      const iconWrap = row.querySelector('.lg-menu-icon svg');
+      if (iconWrap) {
+        const sr = iconWrap.getBoundingClientRect();
+        drawIconPath(rowMap[row.dataset.action], sr.left - origin.left, sr.top - origin.top, sr.width, fg, 0.9);
+      }
+      const lbl = row.querySelector('.lg-menu-label');
+      if (lbl) {
+        const sub = lbl.querySelector('.lg-menu-subtitle');
+        if (sub) {
+          const lr = lbl.getBoundingClientRect();
+          const title = lbl.childNodes[0]?.textContent?.trim() || '';
+          ctx.save();
+          ctx.font = `450 14.5px ${fontFamily}`;
+          ctx.fillStyle = fg;
+          ctx.textBaseline = 'top';
+          ctx.fillText(title, lr.left - origin.left, lr.top - origin.top + 1);
+          ctx.restore();
+          drawTextEl(sub, `400 11.5px ${fontFamily}`, fg, 0.62, 'left');
+        } else {
+          drawTextEl(lbl, `450 14.5px ${fontFamily}`, fg, 0.96, 'left');
+        }
+      }
+      drawTextEl(row.querySelector('.lg-menu-meta'), `500 12px ${fontFamily}`, fg, 0.56, 'left');
+      const kbd = row.querySelector('.lg-menu-kbd');
+      if (kbd) {
+        const kr = kbd.getBoundingClientRect();
+        ctx.save();
+        ctx.fillStyle = fg;
+        ctx.globalAlpha = 0.08;
+        ctx.beginPath();
+        ctx.roundRect(kr.left - origin.left, kr.top - origin.top, kr.width, kr.height, 6);
+        ctx.fill();
+        ctx.restore();
+        drawTextEl(kbd, `500 11px ${fontFamily}`, fg, 0.48, 'center');
+      }
+      const sw = row.querySelector('.lg-mini-switch');
+      if (sw) {
+        const sr = sw.getBoundingClientRect();
+        const checked = row.getAttribute('aria-checked') === 'true';
+        ctx.save();
+        ctx.fillStyle = checked ? '#30d158' : (dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)');
+        ctx.beginPath();
+        ctx.roundRect(sr.left - origin.left, sr.top - origin.top, sr.width, sr.height, sr.height / 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sr.left - origin.left + (checked ? sr.width - 9 : 9), sr.top - origin.top + sr.height / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const chev = row.querySelector('.lg-menu-chevron');
+      if (chev) {
+        const cr = chev.getBoundingClientRect();
+        ctx.save();
+        ctx.translate(cr.left - origin.left, cr.top - origin.top);
+        ctx.scale(cr.width / 24, cr.height / 24);
+        ctx.strokeStyle = fg;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke(new Path2D('m9 6 6 6-6 6'));
+        ctx.restore();
+      }
+    }
+
+    // 4. Footer pills
+    const pillMap = { history: 'History', delete: 'Delete' };
+    for (const pill of contentEl.querySelectorAll('.lg-menu-pill')) {
+      const isDanger = pill.classList.contains('lg-menu-pill-danger');
+      const disabled = pill.disabled || pill.getAttribute('aria-disabled') === 'true';
+      const color = isDanger ? danger : fg;
+      const alpha = disabled ? 0.34 : 0.96;
+      const svg = pill.querySelector('svg');
+      if (svg) {
+        const sr = svg.getBoundingClientRect();
+        drawIconPath(pillMap[pill.dataset.action], sr.left - origin.left, sr.top - origin.top, sr.width, color, alpha);
+      }
+      drawTextEl(pill.querySelector('span:last-child'), `500 13.5px ${fontFamily}`, color, alpha, 'center');
+    }
+
+    pipeline.uploadContentCanvas(contentSnapCanvas);
+  }
+
   function openMenu(atPoint = null) {
     if (atPoint) {
       contextPoint = atPoint;
@@ -461,7 +630,14 @@ export function mountMenu(canvas) {
     }
     renderMainItems();
     measureGeometry();
-    retargetMorph(morph, true, false);
+    contentSnapKey = '';
+    snapshotMenuContent();
+    const b = geometry.button;
+    const p = geometry.panel;
+    const collapsed = { frame: b, cornerRadius: Math.min(b.width, b.height) / 2, scale: 1 };
+    const expanded = { frame: p, cornerRadius: config.menu.cornerRadius, anchorY: 0.5 };
+    const pivot = { frame: b };
+    uiuiMorph.morph(collapsed, expanded, pivot, true);
     mainHighlight.target(null);
     lastTime = performance.now();
     requestFrame();
@@ -475,7 +651,13 @@ export function mountMenu(canvas) {
     triggerEl.setAttribute('aria-expanded', 'false');
     mainHoverEl = null;
     mainHighlight.target(null);
-    retargetMorph(morph, false, false);
+    snapshotMenuContent();
+    const b = geometry.button;
+    const p = geometry.panel;
+    const collapsed = { frame: b, cornerRadius: Math.min(b.width, b.height) / 2, scale: 1 };
+    const expanded = { frame: p, cornerRadius: config.menu.cornerRadius, anchorY: 0.5 };
+    const pivot = { frame: b };
+    uiuiMorph.morph(collapsed, expanded, pivot, false);
     lastTime = performance.now();
     requestFrame();
   }
@@ -515,7 +697,16 @@ export function mountMenu(canvas) {
       triggerEl.setAttribute('aria-expanded', 'false');
       mainHoverEl = null;
       mainHighlight.target(null);
-      retargetMorph(morph, false, false);
+      if (geometry) {
+        const b = geometry.button;
+        const p = geometry.panel;
+        uiuiMorph.morph(
+          { frame: b, cornerRadius: Math.min(b.width, b.height) / 2, scale: 1 },
+          { frame: p, cornerRadius: config.menu.cornerRadius, anchorY: 0.5 },
+          { frame: b },
+          false,
+        );
+      }
     } else {
       submenuDismissing = false;
       springTo(submenuSpring, 0, SUBMENU_CLOSE_SPRING);
@@ -531,11 +722,13 @@ export function mountMenu(canvas) {
   function finishMainClose() {
     menuMounted = false;
     menuMorphing = false;
+    uiuiMorph.finish();
     popupEl.hidden = true;
     clipEl.style.clipPath = '';
     contentEl.style.transform = '';
     contentEl.style.opacity = '';
     contentEl.style.filter = '';
+    contentEl.style.visibility = '';
     popupEl.style.transform = '';
     proxyEl.hidden = true;
     triggerEl.removeAttribute('data-hidden');
@@ -571,21 +764,16 @@ export function mountMenu(canvas) {
     pressFrame = press.advance(rawDt);
     if (pressFrame.moving) moving = true;
 
-    // 2. Main menu morph
+    // 2. Exact UiUi LiquidMorphAnimation advance
     if (menuMounted && menuMorphing) {
-      const mMoving = stepMorph(morph, dt);
+      const mMoving = uiuiMorph.advance(dt);
       moving = mMoving || moving;
-      const doneClosing = !menuOpen && (
-        seedless
-          ? morphGone(morph)
-          : morph.open.value <= 0.006 && Math.abs(1 - morph.trigger.value) < 0.012
-      );
-      if (!mMoving || doneClosing) {
+      if (!mMoving) {
         if (!menuOpen) {
           finishMainClose();
         } else {
           menuMorphing = false;
-          retargetMorph(morph, true, true);
+          uiuiMorph.finish();
         }
       }
     }
@@ -663,24 +851,30 @@ export function mountMenu(canvas) {
     let floating = false;
     let shadowLift = 0;
     let refSize = { width: config.menu.triggerSize, height: config.menu.triggerSize };
+    let lensDraw = null;
 
     if (menuMounted && geometry) {
-      const view = morphFrame(morph, {
-        panel: geometry.panel,
-        button: geometry.button,
-        pressed: !seedless ? pressFrame.body : undefined,
-        seedless,
-        kicked: false,
-        side: geometry.side,
-        radius: config.menu.cornerRadius,
-      });
+      const mf = menuMorphing ? uiuiMorph.frame() : null;
+      const basePanel = mf ? mf.menu.rect : geometry.panel;
+      const baseCorner = mf ? mf.menu.radius : config.menu.cornerRadius;
+      const unionR = mf ? mf.unionRadius : 0;
+      const menuAlpha = mf ? mf.menuAlpha : 1;
+      const groupBlob = mf ? mf.group : null;
+      const refract = config.morph?.refract ?? 1.4;
+      const lensH = mf ? mf.lensingHeight * refract : 0;
+      const lensA = mf ? mf.lensingAmount * refract : 0;
+      const lBlur = mf ? mf.lensingBlur : 0;
+      const lScale = mf ? mf.lensingScale : 1;
+      const shiftX = (basePanel.x + basePanel.width / 2) - (geometry.panel.x + geometry.panel.width / 2);
+      const shiftY = (basePanel.y + basePanel.height / 2) - (geometry.panel.y + geometry.panel.height / 2);
+      const contentScale = 1 + 0.14 * (lScale - 1);
 
       floating = true;
-      shadowLift = clamp01(view.grown);
+      shadowLift = menuAlpha;
       refSize = { width: geometry.panel.width, height: geometry.panel.height };
 
-      let panelRect = view.panel;
-      let panelCorner = view.corner;
+      let panelRect = basePanel;
+      let panelCorner = baseCorner;
       if (activeSubFrame && subGeometry && subGeometry.stacked) {
         const s = submenuDismissing
           ? 1 - submenuDismissDepth * SUBMENU_RECEDE * (1 - clamp01(((now - submenuDismissStart) * speed) / SUBMENU_DISMISS_MS))
@@ -690,48 +884,61 @@ export function mountMenu(canvas) {
         const w = panelRect.width * s;
         const h = panelRect.height * s;
         panelRect = { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
-        panelCorner = view.corner * s;
+        panelCorner = baseCorner * s;
       }
 
-      mainShapes.push(menuBody(panelRect, panelCorner, view.merge, view.alpha));
-      if (!seedless && view.buttonScale > 0.01) {
-        mainShapes.push(menuBody(view.button, Math.min(view.button.width, view.button.height) / 2, view.merge, 1, null, pressFrame.light));
+      mainShapes.push(menuBody(panelRect, panelCorner, seedless ? 0 : unionR, seedless ? menuAlpha : 1));
+      if (!seedless && groupBlob && groupBlob.rect.width > 0.8 && groupBlob.rect.height > 0.8 && groupBlob.scaleX > 0.02) {
+        mainShapes.push(menuBody(groupBlob.rect, groupBlob.radius, unionR, 1, null, pressFrame.light));
       }
 
       // Sliding highlight pill inside main menu (exact concentric corners!)
       if (mainHlFrame.alpha > 0.001 && !submenuOpen) {
-        const pill = highlightPillShape(mainHlFrame, config.menu.rowRadius, view.panel, view.corner, null);
+        const pill = highlightPillShape(mainHlFrame, config.menu.rowRadius, panelRect, panelCorner, null);
         if (pill) mainShapes.push(pill);
       }
 
-      // Clip DOM content strictly to the morphing SDF capsule
-      if (view.grown >= 0.998 && menuOpen && !menuMorphing) {
-        clipEl.style.clipPath = '';
+      const useGpuLens = menuMorphing && !submenuMounted && Math.abs(lensA) > 0.35 && Boolean(contentSnapCanvas);
+
+      if (useGpuLens) {
+        contentEl.style.visibility = 'hidden';
+        lensDraw = {
+          panelRect,
+          panelRadius: panelCorner,
+          contentRect: geometry.panel,
+          shiftX,
+          shiftY,
+          contentScale,
+          lensHeight: lensH,
+          lensAmount: lensA,
+          alpha: menuAlpha,
+          blurPx: lBlur * (1 - menuAlpha * 0.5),
+        };
       } else {
-        const p = view.panel;
-        const gp = geometry.panel;
-        const top = p.y - gp.y;
-        const right = (gp.x + gp.width) - (p.x + p.width);
-        const bottom = (gp.y + gp.height) - (p.y + p.height);
-        const left = p.x - gp.x;
-        clipEl.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round ${view.corner}px)`;
+        contentEl.style.visibility = '';
+        if (!menuMorphing && menuOpen) {
+          clipEl.style.clipPath = '';
+        } else {
+          const gp = geometry.panel;
+          clipEl.style.clipPath = `inset(${panelRect.y - gp.y}px ${(gp.x + gp.width) - (panelRect.x + panelRect.width)}px ${(gp.y + gp.height) - (panelRect.y + panelRect.height)}px ${panelRect.x - gp.x}px round ${panelCorner}px)`;
+        }
+        contentEl.style.opacity = menuAlpha >= 0.999 ? '' : String(menuAlpha);
+        const still = Math.abs(contentScale - 1) < 0.0005 && Math.abs(shiftX) < 0.05 && Math.abs(shiftY) < 0.05;
+        contentEl.style.transform = still ? '' : `translate3d(${shiftX}px,${shiftY}px,0) scale(${contentScale})`;
+        contentEl.style.filter = contentBlur(lBlur, menuAlpha);
       }
 
-      contentEl.style.opacity = view.contentAlpha >= 0.999 ? '' : String(view.contentAlpha);
-      const still = Math.abs(view.contentScale - 1) < 0.0005 && Math.abs(view.shift.x) < 0.05 && Math.abs(view.shift.y) < 0.05;
-      contentEl.style.transform = still ? '' : `translate3d(${view.shift.x}px,${view.shift.y}px,0) scale(${view.contentScale})`;
-      contentEl.style.filter = contentBlur(view.blur, view.contentAlpha);
-
-      // Trigger face proxy riding the morphing button body
-      if (!seedless) {
-        proxyEl.style.left = `${geometry.button.x}px`;
-        proxyEl.style.top = `${geometry.button.y}px`;
-        proxyEl.style.width = `${geometry.button.width}px`;
-        proxyEl.style.height = `${geometry.button.height}px`;
-        proxyEl.style.opacity = view.iconAlpha < 0.01 ? '0' : String(view.iconAlpha);
-        const sx = Math.max(0.01, view.buttonScale);
-        const sy = Math.max(0.01, view.buttonScaleY);
-        proxyEl.style.transform = `translate3d(${view.tx}px,${view.ty}px,0) scale(${sx},${sy})`;
+      // Trigger face proxy riding exact UiUi groupBlob
+      if (!seedless && groupBlob) {
+        const gb = geometry.button;
+        const gx = groupBlob.center.x - (gb.x + gb.width / 2);
+        const gy = groupBlob.center.y - (gb.y + gb.height / 2);
+        proxyEl.style.left = `${gb.x}px`;
+        proxyEl.style.top = `${gb.y}px`;
+        proxyEl.style.width = `${gb.width}px`;
+        proxyEl.style.height = `${gb.height}px`;
+        proxyEl.style.opacity = mf.groupAlpha < 0.01 ? '0' : String(mf.groupAlpha);
+        proxyEl.style.transform = `translate3d(${gx}px,${gy}px,0) scale(${Math.max(0.01, groupBlob.scaleX)},${Math.max(0.01, groupBlob.scaleY)})`;
       }
     } else if (config.opens !== 'context') {
       // Resting ••• trigger glass button with exact Flex press deformation & light
@@ -774,6 +981,10 @@ export function mountMenu(canvas) {
       refSize,
       submenuRefSize: subGeometry ? { width: subGeometry.panel.width, height: subGeometry.panel.height } : null,
     }, config);
+
+    if (lensDraw) {
+      pipeline.drawRefractedContent(lensDraw);
+    }
 
     dirty = false;
     if (moving) rafId = requestAnimationFrame(stepFrame);

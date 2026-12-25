@@ -23,8 +23,10 @@ export const MENU_CONFIG = {
   glassVariant: 'regular',
 
   // Playback speed multiplier applied to spring dt (1.0 = exact native iOS/UiUi speed)
+  // and border-refraction intensity (1.4 = tuned UiUi lensing factor)
   morph: {
     speed: 1.0,
+    refract: 1.4,
   },
 
   // Redesigned menu metrics (still powered by exact liquid-glass-main WebGL2 shader & morph)
