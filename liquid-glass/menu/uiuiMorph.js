@@ -382,4 +382,34 @@ export class UiUiLiquidMorph {
     this.running = false;
     this.steps = [];
   }
+
+  /**
+   * Visually settled checks so the button never stays unclickable or leaves a
+   * tiny menuBlob sitting inside groupBlob during imperceptible sub-pixel tails.
+   */
+  isClosingSettled() {
+    if (!this.running || this.expanding || this.steps.length > 0) return false;
+    const g = this._shape(this.groupBlob);
+    const m = this._shape(this.menuBlob);
+    const s = this.collapsed.frame;
+    const sc = rectCenter(s);
+    const insideX = m.rect.width <= g.rect.width + 1.5;
+    const insideY = m.rect.height <= g.rect.height + 1.5;
+    const nearPos = Math.abs(g.center.x - sc.x) < 1.2 && Math.abs(g.center.y - sc.y) < 1.2;
+    const nearScale = Math.abs(g.scaleX - 1) < 0.025 && Math.abs(g.scaleY - 1) < 0.025;
+    const faded = m.progress < 0.03;
+    return insideX && insideY && nearPos && nearScale && faded;
+  }
+
+  isOpeningSettled() {
+    if (!this.running || !this.expanding || this.steps.length > 0) return false;
+    const m = this._shape(this.menuBlob);
+    const e = this.expanded.frame;
+    const ec = rectCenter(e);
+    const nearSize = Math.abs(m.rect.width - e.width) < 0.6 && Math.abs(m.rect.height - e.height) < 0.6;
+    const nearPos = Math.abs(m.center.x - ec.x) < 0.6 && Math.abs(m.center.y - ec.y) < 0.6;
+    const nearRadius = Math.abs(m.radius - this.expanded.cornerRadius) < 0.6;
+    const lensDone = Math.abs(this.lensingAmount.value) < 0.5;
+    return nearSize && nearPos && nearRadius && lensDone && m.progress > 0.99;
+  }
 }

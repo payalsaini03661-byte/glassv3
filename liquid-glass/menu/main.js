@@ -768,7 +768,8 @@ export function mountMenu(canvas) {
     if (menuMounted && menuMorphing) {
       const mMoving = uiuiMorph.advance(dt);
       moving = mMoving || moving;
-      if (!mMoving) {
+      const done = !mMoving || (!menuOpen && uiuiMorph.isClosingSettled()) || (menuOpen && uiuiMorph.isOpeningSettled());
+      if (done) {
         if (!menuOpen) {
           finishMainClose();
         } else {
@@ -887,9 +888,10 @@ export function mountMenu(canvas) {
         panelCorner = baseCorner * s;
       }
 
-      mainShapes.push(menuBody(panelRect, panelCorner, seedless ? 0 : unionR, seedless ? menuAlpha : 1));
+      const btnLight = menuOpen ? 0 : pressFrame.light;
+      mainShapes.push(menuBody(panelRect, panelCorner, seedless ? 0 : unionR, seedless ? menuAlpha : 1, null, btnLight));
       if (!seedless && groupBlob && groupBlob.rect.width > 0.8 && groupBlob.rect.height > 0.8 && groupBlob.scaleX > 0.02) {
-        mainShapes.push(menuBody(groupBlob.rect, groupBlob.radius, unionR, 1, null, pressFrame.light));
+        mainShapes.push(menuBody(groupBlob.rect, groupBlob.radius, unionR, 1, null, btnLight));
       }
 
       // Sliding highlight pill inside main menu (exact concentric corners!)

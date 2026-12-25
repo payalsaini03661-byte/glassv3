@@ -158,7 +158,7 @@ html[data-appearance="light"] .menu-more {
   will-change: transform, opacity;
 }
 
-.menu-more[data-hidden] {
+.menu-more[aria-expanded="true"] {
   pointer-events: none;
 }
 
