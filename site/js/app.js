@@ -71,10 +71,19 @@ const themePill = new ThemePill(themePillCanvas, themePillCardEl, {
 });
 
 function resolveInitialIndex() {
+  // Clean path URL first: /menu, /tabbar, /segmented-control, ...
+  const slug = window.location.pathname.replace(/^\/+|\/+$/g, '').trim();
+  if (slug) {
+    const byPath = SITE_COMPONENTS.findIndex((c) => c.id === slug);
+    if (byPath >= 0) return byPath;
+  }
+  // Fallback for legacy hash links: #menu, #tabbar, ...
   const hash = window.location.hash.replace(/^#/, '').trim();
-  if (!hash) return 0;
-  const idx = SITE_COMPONENTS.findIndex((c) => c.id === hash);
-  return idx >= 0 ? idx : 0;
+  if (hash) {
+    const byHash = SITE_COMPONENTS.findIndex((c) => c.id === hash);
+    if (byHash >= 0) return byHash;
+  }
+  return 0;
 }
 
 function getEffectiveTheme(backdropMode) {
@@ -398,7 +407,12 @@ const SPLIT_PILL_COMPONENTS = new Set(['btn', 'menu', 'glasses']);
 
 function showComponent(component, index) {
   currentIndex = index;
-  if (window.location.hash !== `#${component.id}`) {
+  const targetPath = `/${component.id}`;
+  if (window.location.protocol.startsWith('http')) {
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      window.history.replaceState(null, '', targetPath);
+    }
+  } else if (window.location.hash !== `#${component.id}`) {
     window.history.replaceState(null, '', `#${component.id}`);
   }
 
@@ -507,12 +521,22 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Sync when hash changes manually
-window.addEventListener('hashchange', () => {
+// Sync when URL path or hash changes (back/forward or legacy #links)
+function syncFromLocation() {
   const nextIndex = resolveInitialIndex();
   if (nextIndex !== currentIndex) {
     navbar.selectIndex(nextIndex, true);
   }
-});
+}
+window.addEventListener('popstate', syncFromLocation);
+window.addEventListener('hashchange', syncFromLocation);
+
+// Handle brand logo click cleanly without full reload
+if (brandLogo) {
+  brandLogo.addEventListener('click', (e) => {
+    e.preventDefault();
+    navbar.selectIndex(0, true);
+  });
+}
 
 window.__glassSite = { navbar, hudGlass, themePill, components: SITE_COMPONENTS, frameCache };

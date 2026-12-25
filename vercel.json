@@ -4,14 +4,24 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/",
-      "destination": "/site/index.html",
+      "source": "/site",
+      "destination": "/",
       "permanent": false
     },
     {
-      "source": "/site",
-      "destination": "/site/index.html",
+      "source": "/site/index.html",
+      "destination": "/",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/site/index.html"
+    },
+    {
+      "source": "/(tabbar|slider|switch|btn|menu|segmented-control|glasses|siri)",
+      "destination": "/site/index.html"
     }
   ],
   "headers": [
